@@ -1,6 +1,6 @@
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.agent.tools import (
@@ -10,8 +10,12 @@ from app.agent.tools import (
     detect_anomalies_tool,
     interpret_seismic_refraction_tool,
 )
+from app.auth import Usuario, item_visivel, usuario_atual
 from app.database import get_db
 from app.models.analysis import AnalysisResult, AnalysisResultType
+from app.models.gravity import GravityStation
+from app.models.resistivity import ResistivitySounding
+from app.models.seismic import SeismicLine
 from app.schemas.analysis import (
     AnomalyDetectionRequest,
     BouguerAnomalyRequest,
@@ -47,11 +51,9 @@ def _persist_result(
 
 
 @router.get("/{result_id}")
-def get_analysis_result(result_id: uuid.UUID, db: Session = Depends(get_db)) -> dict:
+def get_analysis_result(result_id: uuid.UUID, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_atual)) -> dict:
     """Retorna um resultado de análise persistido na íntegra."""
-    row = db.get(AnalysisResult, result_id)
-    if row is None:
-        raise HTTPException(status_code=404, detail="Resultado de análise não encontrado")
+    row = item_visivel(db, usuario, AnalysisResult, result_id)
     return {
         "result_id": str(row.id),
         "survey_id": str(row.survey_id) if row.survey_id else None,
@@ -65,14 +67,12 @@ def get_analysis_result(result_id: uuid.UUID, db: Session = Depends(get_db)) -> 
 
 
 @router.post("/bouguer-anomaly")
-def analysis_bouguer_anomaly(payload: BouguerAnomalyRequest, db: Session = Depends(get_db)) -> dict:
+def analysis_bouguer_anomaly(payload: BouguerAnomalyRequest, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_atual)) -> dict:
+    station = item_visivel(db, usuario, GravityStation, payload.station_id)
     stats = calculate_bouguer_anomaly_tool(db=db, station_id=payload.station_id, density_kg_m3=payload.density_kg_m3)
     if "error" in stats:
         return stats
 
-    from app.models.gravity import GravityStation
-
-    station = db.get(GravityStation, uuid.UUID(payload.station_id))
     row = _persist_result(
         db,
         station.survey_id,
@@ -112,14 +112,12 @@ def analysis_magnetic_rtp(payload: MagneticRtpRequest, db: Session = Depends(get
 
 
 @router.post("/resistivity-sounding")
-def analysis_resistivity_sounding(payload: ResistivitySoundingRequest, db: Session = Depends(get_db)) -> dict:
+def analysis_resistivity_sounding(payload: ResistivitySoundingRequest, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_atual)) -> dict:
+    sounding = item_visivel(db, usuario, ResistivitySounding, payload.sounding_id)
     stats = calculate_resistivity_sounding_tool(db=db, sounding_id=payload.sounding_id)
     if "error" in stats:
         return stats
 
-    from app.models.resistivity import ResistivitySounding
-
-    sounding = db.get(ResistivitySounding, uuid.UUID(payload.sounding_id))
     row = _persist_result(
         db,
         sounding.survey_id,
@@ -133,14 +131,12 @@ def analysis_resistivity_sounding(payload: ResistivitySoundingRequest, db: Sessi
 
 
 @router.post("/seismic-refraction")
-def analysis_seismic_refraction(payload: SeismicRefractionRequest, db: Session = Depends(get_db)) -> dict:
+def analysis_seismic_refraction(payload: SeismicRefractionRequest, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_atual)) -> dict:
+    line = item_visivel(db, usuario, SeismicLine, payload.line_id)
     stats = interpret_seismic_refraction_tool(db=db, line_id=payload.line_id)
     if "error" in stats:
         return stats
 
-    from app.models.seismic import SeismicLine
-
-    line = db.get(SeismicLine, uuid.UUID(payload.line_id))
     row = _persist_result(
         db,
         line.survey_id,

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api, GeophysicalSurvey, PolygonGeoJSON } from "@/lib/api";
 import BotaoConheca from "@/components/conheca/BotaoConheca";
+import { BotaoSair } from "@/components/login/Porta";
 
 const SURVEY_TYPES = [
   { value: "multi-metodo", label: "Multi-método" },
@@ -97,7 +98,10 @@ export default function SurveysPage() {
         <p style={{ fontFamily: "monospace", fontSize: ".75rem", letterSpacing: ".08em", color: "var(--ink-muted)" }}>
           GEOPHYSICS AI
         </p>
-        <BotaoConheca />
+        <span style={{ display: "inline-flex", alignItems: "center", gap: ".8rem" }}>
+          <BotaoConheca />
+          <BotaoSair />
+        </span>
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "1rem", flexWrap: "wrap" }}>
         <div>

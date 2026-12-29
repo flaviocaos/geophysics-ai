@@ -1,7 +1,8 @@
 """Ponto de entrada da API do Geophysics AI."""
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.auth import usuario_atual
 from app.config import get_settings
 from app.routers import analysis, chat, field_readings, reports, surveys
 
@@ -15,16 +16,14 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"] if settings.environment == "development" else [],
+    allow_origins=settings.origens or (["*"] if settings.environment == "development" else []),
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-app.include_router(surveys.router)
-app.include_router(field_readings.router)
-app.include_router(analysis.router)
-app.include_router(chat.router)
-app.include_router(reports.router)
+# O login vale para todas as rotas daqui, inclusive as que forem criadas depois. Só /health fica aberta.
+for r in (surveys, field_readings, analysis, chat, reports):
+    app.include_router(r.router, dependencies=[Depends(usuario_atual)])
 
 
 @app.get("/health")

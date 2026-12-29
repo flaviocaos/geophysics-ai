@@ -9,6 +9,7 @@ import ResistivityPanel from "@/components/ResistivityPanel";
 import SeismicPanel from "@/components/SeismicPanel";
 import ChatPanel from "@/components/ChatPanel";
 import BotaoConheca from "@/components/conheca/BotaoConheca";
+import { BotaoSair } from "@/components/login/Porta";
 
 const SurveyMap = dynamic(() => import("@/components/SurveyMap"), { ssr: false });
 
@@ -65,7 +66,10 @@ export default function SurveyWorkspace({ params }: { params: { id: string } }) 
           <h1 style={{ fontSize: "1.1rem", margin: ".1rem 0 0" }}>{survey ? survey.name : "Geophysics AI · Workspace"}</h1>
         </div>
         {loadError && <span style={{ fontSize: ".78rem", color: "var(--bad)" }}>{loadError}</span>}
-        <BotaoConheca outraAba />
+        <span style={{ display: "inline-flex", alignItems: "center", gap: ".8rem" }}>
+          <BotaoConheca outraAba />
+          <BotaoSair />
+        </span>
       </header>
 
       <section style={{ gridRow: "2 / 3", borderRight: "1px solid var(--border)" }}>

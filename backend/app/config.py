@@ -1,5 +1,6 @@
 """Configuração central da aplicação (variáveis de ambiente)."""
 from functools import lru_cache
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -23,9 +24,22 @@ class Settings(BaseSettings):
     agent_model: str = "claude-sonnet-4-5"
     agent_max_tool_iterations: int = 8
 
-    jwt_secret: str = "change-me-in-production"
-    jwt_algorithm: str = "HS256"
-    access_token_expire_minutes: int = 60 * 8
+    # Login (Supabase). Ver app/auth.py.
+    supabase_url: str = ""                      # https://<projeto>.supabase.co
+    admin_user_ids: str = ""                    # números de conta (User UID), separados por vírgula: veem tudo
+    acesso_levantamentos: Literal["proprios", "todos"] = "proprios"
+    cors_origins: str = ""                      # sites que podem chamar a API, separados por vírgula
+
+    # Mudança de banco, uma vez só. Ver app/copiar_banco.py.
+    database_url_antigo: str = ""
+
+    @property
+    def admins(self) -> set[str]:
+        return {x.strip().lower() for x in self.admin_user_ids.split(",") if x.strip()}
+
+    @property
+    def origens(self) -> list[str]:
+        return [x.strip().rstrip("/") for x in self.cors_origins.split(",") if x.strip()]
 
 
 @lru_cache

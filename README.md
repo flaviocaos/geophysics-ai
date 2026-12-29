@@ -24,9 +24,19 @@ Em `/conheca`, explica o app para quem nunca ouviu falar dele. O texto fica em `
 - Frontend: mapa de estações/sondagens/linhas, painel de gravimetria (perfil de anomalia Bouguer), painel de magnetometria (RTP sobre grade de exemplo), painel de resistividade (curva de sondagem log-log) e painel de sísmica (dromocrônica + ramos ajustados), mais chat. Sem WebGL (aceleração gráfica desligada), a página do levantamento abre do mesmo jeito: no lugar do mapa aparece um aviso e a lista dos pontos.
 - Gerador de dados simulados (`backend/scripts/seed_demo_data.py`): perfil de 12 estações gravimétricas com anomalia Bouguer "verdadeira" conhecida (corpo gaussiano + gradiente regional), 3 sondagens elétricas com curva descendente tipo H, e 2 linhas de refração sísmica de 2 camadas — todos com parâmetros verdadeiros conhecidos, recuperados pelos módulos determinísticos dentro do ruído injetado.
 
+## Login
+
+O acesso é por convite. A Supabase guarda as contas e confere a senha; a API confere a assinatura do passe em toda chamada (`backend/app/auth.py`), e só `/health` e a página `/conheca` ficam abertas.
+Cada pessoa vê os próprios levantamentos; quem está em `ADMIN_USER_IDS` vê todos. Com `ACESSO_LEVANTAMENTOS=todos`, a equipe inteira vê tudo.
+
+- Render: `SUPABASE_URL`, `ADMIN_USER_IDS`, `ACESSO_LEVANTAMENTOS`, `CORS_ORIGINS`. Sem `SUPABASE_URL`, a API recusa tudo.
+- Vercel: `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Nunca a chave secreta.
+- Mudança de banco: com `DATABASE_URL_ANTIGO` definida, o servidor copia os dados do banco antigo ao subir, sem apagar nada lá (`backend/app/copiar_banco.py`). Tire a variável depois.
+- Testes: `TEST_DATABASE_URL=... pytest tests/test_login.py`, com um banco Postgres + PostGIS vazio.
+
 ## O que fica para as próximas fases
 
-Leitura/parsing de formatos binários proprietários de instrumento (gravímetro, magnetômetro, resistivímetro, sismógrafo multicanal — o MVP consome leituras já digitalizadas, sintéticas ou importadas via CSV), correção de terreno gravimétrica completa (templates de Hammer/integração sobre DEM), inversão 1D/2D/3D completa de qualquer método, classificação automática de fácies sísmicas e modelos de aprendizado de máquina (Fase 3), correção de maré terrestre/deriva instrumental do gravímetro, método de tempo-intercepto generalizado (GRM) e detecção de mergulho de camada em refração sísmica, RTP estabilizado de baixa latitude (pseudo-inclinado), geração automática de relatório PDF/DOCX, autenticação multi-tenant completa.
+Leitura/parsing de formatos binários proprietários de instrumento (gravímetro, magnetômetro, resistivímetro, sismógrafo multicanal — o MVP consome leituras já digitalizadas, sintéticas ou importadas via CSV), correção de terreno gravimétrica completa (templates de Hammer/integração sobre DEM), inversão 1D/2D/3D completa de qualquer método, classificação automática de fácies sísmicas e modelos de aprendizado de máquina (Fase 3), correção de maré terrestre/deriva instrumental do gravímetro, método de tempo-intercepto generalizado (GRM) e detecção de mergulho de camada em refração sísmica, RTP estabilizado de baixa latitude (pseudo-inclinado), geração automática de relatório PDF/DOCX.
 
 ## Rodando localmente
 

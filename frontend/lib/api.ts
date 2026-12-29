@@ -1,3 +1,5 @@
+import { passe, recusado } from "@/lib/sessao";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 export interface PolygonGeoJSON {
@@ -147,11 +149,16 @@ export interface ChatResponse {
   tool_calls: ChatToolCall[];
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, {
-    headers: { "Content-Type": "application/json" },
-    ...init,
-  });
+// Toda chamada leva o passe do login. Sem passe válido, a API responde 401 e a tela volta para a entrada.
+async function chamar(path: string, init: RequestInit, headers: Record<string, string> = {}): Promise<Response> {
+  const p = await passe();
+  const res = await fetch(`${API_URL}${path}`, { ...init, headers: p ? { ...headers, Authorization: `Bearer ${p}` } : headers });
+  if (res.status === 401) recusado();
+  return res;
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await chamar(path, init, { "Content-Type": "application/json" });
   if (!res.ok) {
     const body = await res.text();
     throw new Error(`${res.status} ${res.statusText}: ${body}`);
@@ -162,7 +169,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 // Upload multipart (CSV) — sem header Content-Type manual: o browser define o
 // boundary automaticamente ao enviar um FormData.
 async function requestForm<T>(path: string, formData: FormData): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, { method: "POST", body: formData });
+  const res = await chamar(path, { method: "POST", body: formData });
   if (!res.ok) {
     const body = await res.text();
     throw new Error(`${res.status} ${res.statusText}: ${body}`);

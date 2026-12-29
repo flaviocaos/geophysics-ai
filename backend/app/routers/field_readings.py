@@ -7,6 +7,7 @@ import uuid
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
+from app.auth import Usuario, item_visivel, usuario_atual
 from app.database import get_db
 from app.models.resistivity import ResistivityReading, ResistivitySounding
 from app.models.seismic import SeismicLine, SeismicReading
@@ -18,12 +19,10 @@ router = APIRouter(prefix="/api/v1", tags=["field-readings"])
 
 
 @router.post("/resistivity-soundings/{sounding_id}/readings/import", status_code=201)
-def import_resistivity_readings(sounding_id: uuid.UUID, file: UploadFile = File(...), db: Session = Depends(get_db)) -> dict:
+def import_resistivity_readings(sounding_id: uuid.UUID, file: UploadFile = File(...), db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_atual)) -> dict:
     """Importa leituras de uma SEV em lote (CSV: voltage_v,current_ma,
     spacing_m[Wenner] ou current_spacing_m,potential_spacing_m[Schlumberger])."""
-    sounding = db.get(ResistivitySounding, sounding_id)
-    if sounding is None:
-        raise HTTPException(status_code=404, detail="Sondagem não encontrada")
+    item_visivel(db, usuario, ResistivitySounding, sounding_id)
 
     raw = file.file.read().decode("utf-8")
     text_lines = [l for l in raw.splitlines() if l.strip()]
@@ -54,7 +53,8 @@ def import_resistivity_readings(sounding_id: uuid.UUID, file: UploadFile = File(
 
 
 @router.get("/resistivity-soundings/{sounding_id}/readings")
-def list_resistivity_readings(sounding_id: uuid.UUID, db: Session = Depends(get_db)) -> list[dict]:
+def list_resistivity_readings(sounding_id: uuid.UUID, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_atual)) -> list[dict]:
+    item_visivel(db, usuario, ResistivitySounding, sounding_id)
     rows = (
         db.query(ResistivityReading)
         .filter(ResistivityReading.sounding_id == sounding_id)
@@ -78,12 +78,10 @@ def list_resistivity_readings(sounding_id: uuid.UUID, db: Session = Depends(get_
 
 
 @router.post("/seismic-lines/{line_id}/readings/import", status_code=201)
-def import_seismic_readings(line_id: uuid.UUID, file: UploadFile = File(...), db: Session = Depends(get_db)) -> dict:
+def import_seismic_readings(line_id: uuid.UUID, file: UploadFile = File(...), db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_atual)) -> dict:
     """Importa leituras de primeira chegada em lote (CSV:
     offset_m,first_arrival_time_ms,is_direct_wave[opcional: true/false])."""
-    line = db.get(SeismicLine, line_id)
-    if line is None:
-        raise HTTPException(status_code=404, detail="Linha sísmica não encontrada")
+    item_visivel(db, usuario, SeismicLine, line_id)
 
     raw = file.file.read().decode("utf-8")
     text_lines = [l for l in raw.splitlines() if l.strip()]
@@ -116,7 +114,8 @@ def import_seismic_readings(line_id: uuid.UUID, file: UploadFile = File(...), db
 
 
 @router.get("/seismic-lines/{line_id}/readings")
-def list_seismic_readings(line_id: uuid.UUID, db: Session = Depends(get_db)) -> list[dict]:
+def list_seismic_readings(line_id: uuid.UUID, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_atual)) -> list[dict]:
+    item_visivel(db, usuario, SeismicLine, line_id)
     rows = db.query(SeismicReading).filter(SeismicReading.line_id == line_id).order_by(SeismicReading.offset_m).all()
     return [
         {"id": str(r.id), "offset_m": r.offset_m, "first_arrival_time_ms": r.first_arrival_time_ms, "is_direct_wave": r.is_direct_wave}

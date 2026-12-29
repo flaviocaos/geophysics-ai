@@ -13,11 +13,13 @@ from __future__ import annotations
 
 import json
 import logging
+import uuid
 from dataclasses import dataclass, field
 
 from sqlalchemy.orm import Session
 
 from app.agent.tools import TOOL_DEFINITIONS, TOOL_IMPLEMENTATIONS
+from app.auth import conferir_ferramenta
 from app.config import get_settings
 
 logger = logging.getLogger(__name__)
@@ -124,7 +126,8 @@ def run_agent_turn(
                 if "survey_id" not in tool_input and "survey_id" in implementation.__code__.co_varnames:
                     tool_input["survey_id"] = survey_id
                 try:
-                    output = implementation(db=db, **tool_input)
+                    recusa = conferir_ferramenta(db, uuid.UUID(survey_id), tool_input)
+                    output = {"error": recusa} if recusa else implementation(db=db, **tool_input)
                 except Exception as exc:
                     logger.exception("Erro executando ferramenta %s", tool_name)
                     output = {"error": str(exc)}

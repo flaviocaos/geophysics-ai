@@ -43,7 +43,7 @@ export const conheca: TextoConheca = {
     { p: 'O app diz se tem água, ouro ou petróleo?', r: 'Não. Ele mostra que há algo diferente em um lugar. Dizer o que é depende de um especialista e, quase sempre, de uma perfuração.' },
     { p: 'Preciso de aparelho?', r: 'Sim, para usar dados seus. O app não mede nada sozinho. Para conhecer, use a grade de exemplo da aba "Magnetometria".' },
     { p: 'Por que a primeira tela demora?', r: 'O servidor desliga quando ninguém usa. Ao abrir, ele leva cerca de um minuto para acordar.' },
-    { p: 'Quem vê o que eu cadastro?', r: 'Qualquer pessoa que abrir o app. Não há senha. Não coloque dados sigilosos.' },
+    { p: 'Quem vê o que eu cadastro?', r: 'Você e quem administra o app. O acesso é por convite, com e-mail e senha. Mesmo assim, é um protótipo: não coloque dados sigilosos.' },
     { p: 'E a aba Chat?', r: 'Ela ainda está em teste e pode não responder. As contas das outras abas não dependem dela.' },
     { p: 'Qual a diferença para o Geology AI?', r: 'O Geology AI olha o relevo de cima, por mapas. Este trabalha com medições feitas no chão, com aparelhos.' },
   ],

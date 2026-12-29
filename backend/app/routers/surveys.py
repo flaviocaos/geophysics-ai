@@ -9,6 +9,7 @@ from geoalchemy2.shape import from_shape, to_shape
 from shapely.geometry import LineString, Point, shape
 from sqlalchemy.orm import Session
 
+from app.auth import ORG_ID, Usuario, garantir_usuario, levantamento_visivel, usuario_atual, ve_tudo
 from app.database import get_db
 from app.models.gravity import GravityStation
 from app.models.resistivity import ResistivityArrayType, ResistivitySounding
@@ -24,24 +25,21 @@ from app.schemas.survey import (
 
 router = APIRouter(prefix="/api/v1/surveys", tags=["surveys"])
 
-# TODO (Fase 6): substituir por organização/usuário autenticados via JWT.
-_DEV_ORG_ID = uuid.UUID("00000000-0000-0000-0000-000000000001")
-_DEV_USER_ID = uuid.UUID("00000000-0000-0000-0000-000000000002")
-
 
 @router.post("", response_model=SurveyRead, status_code=201)
-def create_survey(payload: SurveyCreate, db: Session = Depends(get_db)) -> GeophysicalSurvey:
+def create_survey(payload: SurveyCreate, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_atual)) -> GeophysicalSurvey:
     try:
         boundary_shape = shape(payload.boundary)
     except Exception as exc:
         raise HTTPException(status_code=422, detail=f"boundary GeoJSON inválido: {exc}") from exc
 
+    garantir_usuario(db, usuario)
     survey = GeophysicalSurvey(
-        org_id=_DEV_ORG_ID,
+        org_id=ORG_ID,
         name=payload.name,
         boundary=from_shape(boundary_shape, srid=4326),
         survey_type=payload.survey_type,
-        created_by=_DEV_USER_ID,
+        created_by=usuario.id,
     )
     db.add(survey)
     db.commit()
@@ -50,24 +48,22 @@ def create_survey(payload: SurveyCreate, db: Session = Depends(get_db)) -> Geoph
 
 
 @router.get("", response_model=list[SurveyRead])
-def list_surveys(db: Session = Depends(get_db)) -> list[GeophysicalSurvey]:
-    return db.query(GeophysicalSurvey).order_by(GeophysicalSurvey.created_at.desc()).all()
+def list_surveys(db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_atual)) -> list[GeophysicalSurvey]:
+    consulta = db.query(GeophysicalSurvey)
+    if not ve_tudo(usuario):
+        consulta = consulta.filter(GeophysicalSurvey.created_by == usuario.id)
+    return consulta.order_by(GeophysicalSurvey.created_at.desc()).all()
 
 
 @router.get("/{survey_id}", response_model=SurveyRead)
-def get_survey(survey_id: uuid.UUID, db: Session = Depends(get_db)) -> GeophysicalSurvey:
-    survey = db.get(GeophysicalSurvey, survey_id)
-    if survey is None:
-        raise HTTPException(status_code=404, detail="Levantamento não encontrado")
-    return survey
+def get_survey(survey_id: uuid.UUID, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_atual)) -> GeophysicalSurvey:
+    return levantamento_visivel(db, usuario, survey_id)
 
 
 @router.get("/{survey_id}/export")
-def export_survey(survey_id: uuid.UUID, format: str = Query(default="geojson", pattern="^(geojson|csv)$"), db: Session = Depends(get_db)):
+def export_survey(survey_id: uuid.UUID, format: str = Query(default="geojson", pattern="^(geojson|csv)$"), db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_atual)):
     """Exporta as estações gravimétricas e sondagens do levantamento em GeoJSON ou CSV."""
-    survey = db.get(GeophysicalSurvey, survey_id)
-    if survey is None:
-        raise HTTPException(status_code=404, detail="Levantamento não encontrado")
+    levantamento_visivel(db, usuario, survey_id)
 
     gravity_stations = db.query(GravityStation).filter(GravityStation.survey_id == survey_id).all()
     soundings = db.query(ResistivitySounding).filter(ResistivitySounding.survey_id == survey_id).all()
@@ -108,10 +104,8 @@ def export_survey(survey_id: uuid.UUID, format: str = Query(default="geojson", p
 
 
 @router.post("/{survey_id}/gravity-stations", status_code=201)
-def create_gravity_station(survey_id: uuid.UUID, payload: GravityStationCreate, db: Session = Depends(get_db)) -> dict:
-    survey = db.get(GeophysicalSurvey, survey_id)
-    if survey is None:
-        raise HTTPException(status_code=404, detail="Levantamento não encontrado")
+def create_gravity_station(survey_id: uuid.UUID, payload: GravityStationCreate, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_atual)) -> dict:
+    levantamento_visivel(db, usuario, survey_id)
 
     station = GravityStation(
         survey_id=survey_id,
@@ -128,7 +122,8 @@ def create_gravity_station(survey_id: uuid.UUID, payload: GravityStationCreate, 
 
 
 @router.get("/{survey_id}/gravity-stations")
-def list_gravity_stations(survey_id: uuid.UUID, db: Session = Depends(get_db)) -> list[dict]:
+def list_gravity_stations(survey_id: uuid.UUID, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_atual)) -> list[dict]:
+    levantamento_visivel(db, usuario, survey_id)
     stations = db.query(GravityStation).filter(GravityStation.survey_id == survey_id).order_by(GravityStation.code).all()
     result = []
     for s in stations:
@@ -148,12 +143,10 @@ def list_gravity_stations(survey_id: uuid.UUID, db: Session = Depends(get_db)) -
 
 
 @router.post("/{survey_id}/gravity-stations/import", status_code=201)
-def import_gravity_stations(survey_id: uuid.UUID, file: UploadFile = File(...), db: Session = Depends(get_db)) -> dict:
+def import_gravity_stations(survey_id: uuid.UUID, file: UploadFile = File(...), db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_atual)) -> dict:
     """Importa estações gravimétricas em lote (CSV:
     code,lon,lat,latitude_deg,elevation_m,observed_gravity_mgal)."""
-    survey = db.get(GeophysicalSurvey, survey_id)
-    if survey is None:
-        raise HTTPException(status_code=404, detail="Levantamento não encontrado")
+    levantamento_visivel(db, usuario, survey_id)
 
     raw = file.file.read().decode("utf-8")
     text_lines = [l for l in raw.splitlines() if l.strip()]
@@ -187,10 +180,8 @@ def import_gravity_stations(survey_id: uuid.UUID, file: UploadFile = File(...), 
 
 
 @router.post("/{survey_id}/resistivity-soundings", status_code=201)
-def create_resistivity_sounding(survey_id: uuid.UUID, payload: ResistivitySoundingCreate, db: Session = Depends(get_db)) -> dict:
-    survey = db.get(GeophysicalSurvey, survey_id)
-    if survey is None:
-        raise HTTPException(status_code=404, detail="Levantamento não encontrado")
+def create_resistivity_sounding(survey_id: uuid.UUID, payload: ResistivitySoundingCreate, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_atual)) -> dict:
+    levantamento_visivel(db, usuario, survey_id)
     try:
         array_type = ResistivityArrayType(payload.array_type.lower())
     except ValueError:
@@ -209,7 +200,8 @@ def create_resistivity_sounding(survey_id: uuid.UUID, payload: ResistivitySoundi
 
 
 @router.get("/{survey_id}/resistivity-soundings")
-def list_resistivity_soundings(survey_id: uuid.UUID, db: Session = Depends(get_db)) -> list[dict]:
+def list_resistivity_soundings(survey_id: uuid.UUID, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_atual)) -> list[dict]:
+    levantamento_visivel(db, usuario, survey_id)
     soundings = db.query(ResistivitySounding).filter(ResistivitySounding.survey_id == survey_id).order_by(ResistivitySounding.code).all()
     result = []
     for s in soundings:
@@ -222,10 +214,8 @@ def list_resistivity_soundings(survey_id: uuid.UUID, db: Session = Depends(get_d
 
 
 @router.post("/{survey_id}/seismic-lines", status_code=201)
-def create_seismic_line(survey_id: uuid.UUID, payload: SeismicLineCreate, db: Session = Depends(get_db)) -> dict:
-    survey = db.get(GeophysicalSurvey, survey_id)
-    if survey is None:
-        raise HTTPException(status_code=404, detail="Levantamento não encontrado")
+def create_seismic_line(survey_id: uuid.UUID, payload: SeismicLineCreate, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_atual)) -> dict:
+    levantamento_visivel(db, usuario, survey_id)
     if len(payload.coordinates) < 2:
         raise HTTPException(status_code=422, detail="coordinates deve ter ao menos 2 pontos (LineString)")
 
@@ -241,7 +231,8 @@ def create_seismic_line(survey_id: uuid.UUID, payload: SeismicLineCreate, db: Se
 
 
 @router.get("/{survey_id}/seismic-lines")
-def list_seismic_lines(survey_id: uuid.UUID, db: Session = Depends(get_db)) -> list[dict]:
+def list_seismic_lines(survey_id: uuid.UUID, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_atual)) -> list[dict]:
+    levantamento_visivel(db, usuario, survey_id)
     lines_rows = db.query(SeismicLine).filter(SeismicLine.survey_id == survey_id).order_by(SeismicLine.code).all()
     result = []
     for l in lines_rows:
