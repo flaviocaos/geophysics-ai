@@ -38,6 +38,7 @@ export default function SurveyMap({ gravityStations, soundings, seismicLines }: 
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
   const [ready, setReady] = useState(false);
+  const [noMap, setNoMap] = useState(false);
 
   const centerLonLat = useMemo<[number, number]>(() => {
     if (gravityStations.length > 0) return [gravityStations[0].lon, gravityStations[0].lat];
@@ -47,12 +48,22 @@ export default function SurveyMap({ gravityStations, soundings, seismicLines }: 
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
-    const map = new maplibregl.Map({
-      container: containerRef.current,
-      style: BASE_STYLE,
-      center: centerLonLat,
-      zoom: 12,
-    });
+    let map: MlMap;
+    try {
+      map = new maplibregl.Map({
+        container: containerRef.current,
+        style: BASE_STYLE,
+        center: centerLonLat,
+        zoom: 12,
+      });
+    } catch (err) {
+      // Sem WebGL (aceleração gráfica desligada, navegador antigo) o MapLibre
+      // lança erro ao abrir. Sem este catch, o erro derrubava a página inteira
+      // do levantamento, e os dados e cálculos não dependem do mapa.
+      console.warn("Mapa indisponível:", err);
+      setNoMap(true);
+      return;
+    }
     mapRef.current = map;
     map.addControl(new maplibregl.NavigationControl(), "top-right");
     map.on("load", () => setReady(true));
@@ -155,6 +166,8 @@ export default function SurveyMap({ gravityStations, soundings, seismicLines }: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, gravityStations, soundings, seismicLines]);
 
+  if (noMap) return <MapUnavailable gravityStations={gravityStations} soundings={soundings} seismicLines={seismicLines} />;
+
   return (
     <div style={{ width: "100%", height: "100%", position: "relative" }}>
       <div ref={containerRef} style={{ width: "100%", height: "100%" }} />
@@ -194,6 +207,60 @@ export default function SurveyMap({ gravityStations, soundings, seismicLines }: 
           }}
         >
           Nenhum dado de campo cadastrado ainda para este levantamento.
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Lugar do mapa quando o navegador não tem WebGL: avisa e lista as posições. */
+function MapUnavailable({ gravityStations, soundings, seismicLines }: SurveyMapProps) {
+  const rows = [
+    ...gravityStations.map((s) => ({ id: s.id, code: s.code, kind: "estação gravimétrica", lon: s.lon, lat: s.lat })),
+    ...soundings.map((s) => ({ id: s.id, code: s.code, kind: "sondagem elétrica (SEV)", lon: s.lon, lat: s.lat })),
+    ...seismicLines
+      .filter((l) => l.coordinates.length > 0)
+      .map((l) => ({ id: l.id, code: l.code, kind: "linha sísmica (início)", lon: l.coordinates[0][0], lat: l.coordinates[0][1] })),
+  ];
+  return (
+    <div style={{ height: "100%", overflow: "auto", padding: "1.2rem" }}>
+      <div
+        role="status"
+        style={{ background: "var(--surface)", border: "1px solid var(--border)", borderLeft: "3px solid var(--warn)", borderRadius: 8, padding: ".8rem 1rem", maxWidth: 640 }}
+      >
+        <strong style={{ fontSize: ".9rem" }}>O mapa não está disponível neste navegador.</strong>
+        <p style={{ fontSize: ".8rem", color: "var(--ink-muted)", margin: ".3rem 0 0", lineHeight: 1.5 }}>
+          Ele precisa da aceleração gráfica (WebGL), que está desligada ou não existe aqui. Os dados e os cálculos das abas funcionam
+          normalmente. Para ver o mapa, ative a aceleração gráfica nas configurações do navegador ou use outro navegador.
+        </p>
+      </div>
+      {rows.length === 0 ? (
+        <p style={{ fontSize: ".85rem", color: "var(--ink-muted)", marginTop: "1rem" }}>
+          Nenhum dado de campo cadastrado ainda para este levantamento.
+        </p>
+      ) : (
+        <div style={{ marginTop: "1rem", maxWidth: 640 }}>
+          <h3 style={{ fontSize: ".85rem", margin: "0 0 .4rem", color: "var(--ink-muted)" }}>Pontos deste levantamento ({rows.length})</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>código</th>
+                <th>tipo</th>
+                <th>latitude</th>
+                <th>longitude</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id}>
+                  <td>{r.code}</td>
+                  <td>{r.kind}</td>
+                  <td>{r.lat.toFixed(5)}</td>
+                  <td>{r.lon.toFixed(5)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </div>
