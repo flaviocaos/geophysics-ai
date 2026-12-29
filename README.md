@@ -6,6 +6,10 @@ Este repositório é o **MVP (Fase 2)** descrito em [`docs/ARQUITETURA.md`](docs
 
 Distinto do **Geology AI** (sensoriamento remoto/geologia estrutural sobre DEM, litologia e rasters espectrais já classificados — lineamentos, suscetibilidade a deslizamento, anomalia mineral espectral, correlação de sondagens estratigráficas): o Geophysics AI trata da **redução/inversão de dados brutos de instrumento geofísico de campo** — a leitura de um gravímetro, a tensão/corrente de um resistivímetro, o tempo de primeira chegada de um sismógrafo.
 
+## Página "Conheça este app"
+
+Em `/conheca`, explica o app para quem nunca ouviu falar dele. O texto fica em `frontend/components/conheca/texto.ts`; ao mudar o app, confira se o exemplo e os três passos ainda batem.
+
 ## O que já funciona
 
 - Cadastro de levantamento (boundary GeoJSON, tipo) e de estações gravimétricas, sondagens elétricas (SEV) e linhas de refração sísmica (código, coordenadas geográficas), com importação em lote (CSV) das leituras de campo.

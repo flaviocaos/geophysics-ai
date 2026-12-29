@@ -1,0 +1,128 @@
+/* Página "Conheça", a mesma dos outros apps do IBDIA. As variáveis abaixo ligam o modelo ao tema escuro deste app. */
+.cnh, .cnh-botao {
+  --p-ink: #07101a; --p-mark: var(--sat); --fg: var(--ink); --fg-2: #c3d3e4; --fg-3: var(--ink-muted); --bezel: var(--bg);
+  --line: var(--border); --line-strong: #35526f; --radius: 6px; --header-h: 60px; --font-sans: inherit;
+}
+
+.cnh, .cnh-corpo, .cnh-botao {
+  --c-tinta: var(--p-ink, var(--p02-navy, var(--fg)));
+  --c-forte: var(--cnh-forte, var(--p-main-deep, var(--p02-teal-deep, var(--fg))));
+  --c-cor: var(--cnh-cor, var(--p-main, var(--p02-teal, var(--fg))));
+  --c-sinal: var(--p-mark, var(--p02-amber, var(--signal)));
+  --c-titulo: var(--font-display, var(--font-sans));
+}
+/* O app fica por baixo, montado e parado. */
+.cnh-app { display: contents; }
+html.cnh-aberta, html.cnh-aberta body { overflow: hidden; }
+.cnh { position: fixed; inset: 0; z-index: 1000; overflow-y: auto; overscroll-behavior: contain; background: var(--bezel); color: var(--fg); outline: none; }
+
+/* Botão do cabeçalho */
+.cnh-botao { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid currentColor; border-radius: var(--radius);
+  color: var(--c-sinal); font-size: 13.5px; font-weight: 600; line-height: 1; text-decoration: none; white-space: nowrap; flex-shrink: 0; }
+.cnh-botao span { white-space: pre; }
+.cnh-botao:hover { background: var(--c-sinal); color: var(--c-tinta); border-color: var(--c-sinal); }
+.cnh-botao:focus-visible { outline: 2px solid var(--c-sinal); outline-offset: -4px; }
+
+.cnh-barra { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 14px; height: var(--header-h, 60px); padding: 0 18px;
+  background: var(--c-tinta); color: #fff; border-bottom: 3px solid var(--c-sinal); white-space: nowrap; }
+.cnh-marca { display: flex; align-items: center; height: 38px; padding: 4px 10px; border-radius: 6px; background: #fff; color: #16243f; font-weight: 700; text-decoration: none; flex-shrink: 0; }
+.cnh-marca img { height: 30px; width: auto; display: block; }
+.cnh-barra-nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; font-size: 15px; }
+
+/* Corpo */
+.cnh-corpo { max-width: 1060px; margin: 0 auto; padding: 44px 28px 64px; font-size: 16.5px; line-height: 1.6; color: var(--fg-2); }
+.cnh-corpo h1, .cnh-corpo h2, .cnh-corpo h3 { font-family: var(--c-titulo); color: var(--fg); letter-spacing: -.01em; text-wrap: balance; }
+.cnh-corpo p { margin: 0 0 12px; max-width: 66ch; text-wrap: pretty; }
+.cnh-corpo a:not(.cnh-acao) { color: var(--c-forte); }
+.cnh-corpo :focus-visible { outline: 2px solid var(--c-cor); outline-offset: 3px; }
+.cnh-corpo h2:focus { outline: none; }
+.cnh-topo { display: flex; gap: 24px; align-items: flex-start; margin-bottom: 40px; }
+.cnh-topo > img { width: 76px; height: 76px; border-radius: 15px; flex: none; margin-top: 4px; }
+.cnh-topo > div { min-width: 0; }
+.cnh-topo h1 { margin: 0 0 10px; font-size: 44px; line-height: 1.08; letter-spacing: -.02em; }
+.cnh-corpo .cnh-sobre { margin: 0 0 4px; font-size: 14px; font-weight: 600; color: var(--c-forte); }
+.cnh-corpo .cnh-resumo { margin: 0; font-size: 20px; line-height: 1.5; max-width: 54ch; }
+.cnh-acoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.cnh-acao { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border: 1px solid var(--c-cor); border-radius: var(--radius);
+  background: var(--c-cor); color: #fff; font-size: 15px; font-weight: 600; text-decoration: none; }
+.cnh-acao:hover { background: var(--c-forte); border-color: var(--c-forte); }
+.cnh-acao.clara { background: transparent; color: var(--c-forte); border-color: var(--line-strong); }
+.cnh-acao.clara:hover { background: var(--surface); border-color: var(--c-cor); }
+
+.cnh-colunas { display: grid; grid-template-columns: 184px minmax(0, 1fr); gap: 44px; align-items: start; }
+.cnh-indice { position: sticky; top: calc(var(--header-h, 60px) + 28px); font-size: 14.5px; }
+.cnh-indice ul { list-style: none; margin: 0; padding: 0; }
+.cnh-indice a { display: block; padding: 7px 0; text-decoration: none; color: var(--fg-2) !important; }
+.cnh-indice a:hover { color: var(--c-forte) !important; text-decoration: underline; }
+.cnh-partes { min-width: 0; }
+
+.cnh-bloco { scroll-margin-top: calc(var(--header-h, 60px) + 24px); margin-bottom: 44px; }
+.cnh-bloco h2 { margin: 0 0 14px; font-size: 26px; line-height: 1.2; }
+.cnh-bloco h3 { margin: 20px 0 8px; font-size: 17px; }
+.cnh-bloco > :last-child, .cnh-bloco p:last-child { margin-bottom: 0; }
+.cnh-lista { margin: 0; padding-left: 20px; max-width: 68ch; }
+.cnh-lista li { margin-bottom: 9px; }
+.cnh-lista li::marker { color: var(--c-cor); }
+.cnh-lista b, .cnh-passos b { color: var(--fg); }
+
+/* Exemplo: o resultado que o app mostra */
+.cnh-bloco.destaque { padding: 26px 28px; background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); }
+.cnh-corpo .cnh-pergunta { font-size: 18px; font-weight: 600; color: var(--fg); }
+.cnh-numeros { display: flex; flex-wrap: wrap; gap: 14px 36px; margin: 0 0 16px; }
+.cnh-numeros div { display: flex; flex-direction: column-reverse; justify-content: flex-end; min-width: 0; max-width: 100%; }
+.cnh-numeros dt { font-size: 14px; color: var(--fg-3); max-width: 26ch; line-height: 1.4; }
+.cnh-numeros dd { margin: 0; font-family: var(--c-titulo); font-size: 34px; font-weight: 700; line-height: 1.2; color: var(--c-forte); overflow-wrap: anywhere; }
+.cnh-corpo .cnh-visto { font-size: 14px; color: var(--fg-3); }
+
+.cnh-passos { list-style: none; counter-reset: p; margin: 0; padding: 0; max-width: 68ch; }
+.cnh-passos li { counter-increment: p; position: relative; padding: 0 0 20px 50px; }
+.cnh-passos li:last-child { padding-bottom: 0; }
+.cnh-passos li::before { content: counter(p); position: absolute; left: 0; top: 0; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--c-tinta); color: #fff; font-family: var(--c-titulo); font-weight: 700; font-size: 15px; }
+.cnh-passos b { display: block; padding-top: 3px; font-size: 17px; }
+
+.cnh-duvidas { border-top: 1px solid var(--line-strong); }
+.cnh-duvidas details { border-bottom: 1px solid var(--line-strong); }
+.cnh-duvidas summary { cursor: pointer; padding: 13px 30px 13px 0; font-weight: 600; color: var(--fg); list-style: none; position: relative; }
+.cnh-duvidas summary::-webkit-details-marker { display: none; }
+.cnh-duvidas summary::after { content: ''; position: absolute; right: 6px; top: 20px; width: 9px; height: 9px; border: solid var(--c-cor); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.cnh-duvidas details[open] summary::after { transform: rotate(-135deg); top: 25px; }
+.cnh-duvidas details > p:last-child { padding-bottom: 14px; }
+
+.cnh-bloco.limites { padding: 24px 28px; border-radius: calc(var(--radius) * 1.5); background: color-mix(in srgb, var(--c-sinal) 22%, var(--surface)); }
+.cnh-bloco.limites .cnh-lista li::marker { color: var(--fg-2); }
+.cnh-pe { padding-top: 24px; border-top: 1px solid var(--line-strong); font-size: 15px; }
+
+/* Tema escuro: botão cheio mantém o texto branco legível ao passar o mouse */
+.cnh-acao:not(.clara):hover { background: #245399; border-color: #245399; }
+
+@media (max-width: 860px) {
+  .cnh-colunas { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .cnh-indice { position: static; }
+  .cnh-indice ul { display: flex; flex-wrap: wrap; gap: 0 18px; }
+  .cnh-indice a { padding: 8px 0; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); }
+}
+@media (max-width: 600px) {
+  .cnh-barra { gap: 10px; padding: 0 12px; }
+  .cnh-barra-nome { font-size: 14px; }
+  .shell-header .cnh-botao span, .s-header .cnh-botao span { display: none; }
+  .shell-header .cnh-botao, .s-header .cnh-botao { padding: 0 11px; }
+  .shell-header:has(.cnh-botao) .code-tag { display: none; }
+  .cnh-corpo { padding: 26px 16px 48px; font-size: 16px; }
+  .cnh-topo { flex-direction: column; gap: 14px; margin-bottom: 26px; }
+  .cnh-topo > img { width: 56px; height: 56px; border-radius: 11px; }
+  .cnh-topo h1 { font-size: 33px; }
+  .cnh-corpo .cnh-resumo { font-size: 18px; }
+  .cnh-bloco { margin-bottom: 36px; }
+  .cnh-bloco h2 { font-size: 23px; }
+  .cnh-bloco.destaque, .cnh-bloco.limites { padding: 20px 18px; }
+  .cnh-numeros dd { font-size: 28px; }
+  .cnh-comecar > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .cnh-apps > li { gap: 14px; }
+  .cnh-apps img { width: 44px; height: 44px; }
+}
+@media print {
+  .cnh { position: static; overflow: visible; }
+  .cnh-app, .cnh-barra, .cnh-indice, .cnh-acoes { display: none !important; }
+  html.cnh-aberta, html.cnh-aberta body { overflow: visible; }
+}
