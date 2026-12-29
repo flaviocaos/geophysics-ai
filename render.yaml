@@ -1,8 +1,3 @@
-databases:
-  - name: geophysics-ai-db
-    plan: free
-    postgresMajorVersion: 16
-
 services:
   - type: web
     name: geophysics-ai-backend
@@ -12,13 +7,17 @@ services:
     plan: free
     healthCheckPath: /health
     envVars:
+      # Endereço do banco na Supabase (Session pooler). É secreto: só no painel do Render.
       - key: DATABASE_URL
-        fromDatabase:
-          name: geophysics-ai-db
-          property: connectionString
+        sync: false
       - key: ENVIRONMENT
         value: development
-      - key: JWT_SECRET
-        generateValue: true
+      # Login (Supabase). Valores preenchidos no painel do Render; ver backend/app/auth.py
+      - key: SUPABASE_URL
+        sync: false
+      - key: ADMIN_USER_IDS
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
       - key: ANTHROPIC_API_KEY
         sync: false
